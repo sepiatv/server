@@ -266,6 +266,14 @@ for a browser's `<video src>`). The server checks it against the Plex server
     without it and are dropped if the client leaves before their turn.
   - Errors: 404 `{"configured":false}` without yt-dlp, 404 when the video has no HLS stream,
     502 when yt-dlp fails, 400 for a bad id.
+  - `Sign in to confirm you're not a bot` in the 502: YouTube wants a PO token from this IP.
+    The image has the yt-dlp plugin [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider)
+    (`/etc/yt-dlp/plugins/`, loaded by the program and by the `python3` worker), which asks a
+    bgutil server for the token at `http://127.0.0.1:4416`. Run that server next to this one:
+    a sidecar `brainicism/bgutil-ytdlp-pot-provider:<BGUTIL_VERSION of the Dockerfile>` in the
+    same pod (any other address: not supported yet); the versions must match.
+    Without it the plugin finds no provider and nothing changes. If it still fails, check that
+    the sidecar answers (`/ping`) and that yt-dlp is current; cookies are the next resort.
 - CORS for the web client on every `/v1/*`: `Access-Control-Allow-Origin: *`
   (auth is a header, no cookies), methods `GET, HEAD, PUT, OPTIONS`, headers
   `X-Plex-Token, Content-Type, Accept, Range`, exposed `Content-Length,
