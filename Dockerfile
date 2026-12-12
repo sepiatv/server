@@ -23,6 +23,19 @@ RUN apk add --no-cache ffmpeg ca-certificates tzdata python3 \
  && echo "$(grep ' yt-dlp$' /tmp/SUMS | cut -d' ' -f1)  /usr/local/bin/yt-dlp" | sha256sum -c - \
  && chmod 755 /usr/local/bin/yt-dlp \
  && rm /tmp/SUMS
+# PO tokens: YouTube answers "Sign in to confirm you're not a bot" to a home IP
+# without one. bgutil-ytdlp-pot-provider is a yt-dlp plugin that asks a bgutil
+# server for the token (http://127.0.0.1:4416 by default: a sidecar container in the
+# same pod, brainicism/bgutil-ytdlp-pot-provider). The versions must be the same.
+# /etc/yt-dlp/plugins/ is one of yt-dlp's plugin dirs; the zip is read in place by the
+# program and by the worker's import (YoutubeDL() loads plugins from the default dirs).
+ARG BGUTIL_VERSION=2.0.2
+ARG BGUTIL_SHA256=a26b980bf6d8e8400d8f21445daa4d8381bf6183d20f0be309391f86b31e27ef
+RUN install -d /etc/yt-dlp/plugins \
+ && wget -q -O /etc/yt-dlp/plugins/bgutil-ytdlp-pot-provider.zip \
+    https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/download/$BGUTIL_VERSION/bgutil-ytdlp-pot-provider.zip \
+ && echo "$BGUTIL_SHA256  /etc/yt-dlp/plugins/bgutil-ytdlp-pot-provider.zip" | sha256sum -c - \
+ && chmod 644 /etc/yt-dlp/plugins/bgutil-ytdlp-pot-provider.zip
 # The database's dir belongs to sepia (uid 1000, as before the rename): a fresh Docker
 # volume on /data takes the image dir's owner, and a root-owned one can't take
 # /data/sepia-server.db.
